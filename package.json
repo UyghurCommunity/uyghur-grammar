@@ -1,0 +1,44 @@
+{
+  "name": "@uyghurcommunity/grammar",
+  "version": "0.1.0",
+  "description": "Uyghur noun inflection: plural, possessive and case suffixes with vowel harmony, voicing, vowel raising, rounding and elision, checked against Uyghur Wikipedia. No runtime dependencies.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/index.js && node -e \"import('./src/index.js').then(m => { if (typeof m.inflect !== 'function') process.exit(1) })\"",
+    "validate": "node scripts/validate-against-wiki.mjs"
+  },
+  "keywords": ["uyghur", "grammar", "morphology", "inflection", "vowel-harmony", "nlp", "i18n", "arabic-script", "rtl", "low-resource-languages"],
+  "author": "UyghurCommunity",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UyghurCommunity/uyghur-grammar.git"
+  },
+  "homepage": "https://github.com/UyghurCommunity/uyghur-grammar#readme",
+  "bugs": "https://github.com/UyghurCommunity/uyghur-grammar/issues",
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@uyghurcommunity/spell-lexicon-wiki": "^0.1.0"
+  }
+}
