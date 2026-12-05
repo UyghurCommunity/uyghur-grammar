@@ -1,2 +1,116 @@
-# uyghur-grammar
-Uyghur noun inflection with vowel harmony, checked against Uyghur Wikipedia
+# @uyghurcommunity/grammar
+
+Uyghur noun inflection for JavaScript: plural, possessive and case suffixes
+that follow the language's vowel harmony, voicing, vowel raising, rounding and
+elision rules. No runtime dependencies.
+
+```sh
+npm install @uyghurcommunity/grammar
+```
+
+```js
+import { inflect, inflectNoun } from '@uyghurcommunity/grammar';
+
+inflect('كىتاب', { case: 'dative' });                                  // كىتابقا
+inflect('مەكتەپ', { possessor: '3' });                                 // مەكتىپى
+inflect('كىتاب', { plural: true, possessor: '1pl', case: 'dative' });  // كىتابلىرىمىزغا
+
+inflectNoun('سىلى', { case: 'dative' });
+// { form: 'سىلىغا', harmony: 'back', parts: ['سىلى', 'غا'],
+//   uncertain: ['harmony: only ى/ې vowels: guessed back; pass { harmony } to override'] }
+```
+
+Use it to build UI strings around a variable noun ("to your *file*", "in
+*Kashgar*"), to generate test data, or to expand a word list into the forms a
+spell checker or search index should know.
+
+## API
+
+| Function | Returns |
+| --- | --- |
+| `inflect(stem, options)` | the inflected word |
+| `inflectNoun(stem, options)` | `{ form, stem, parts, harmony, uncertain }` |
+| `pluralOf(stem)`, `possessive(stem, possessor)`, `withCase(stem, case)` | shortcuts for `inflect` |
+| `harmony(stem)` | `{ harmony: 'back' \| 'front', certain, reason }` |
+| `innerRaising(stem)`, `finalRaising(stem)` | `{ raise, certain, reason }` |
+
+Options:
+
+- `plural`: `true` adds ‑لار/‑لەر.
+- `possessor`: `'1sg'` (‑ىم), `'2sg'` (‑ىڭ), `'2sg-formal'` (‑ىڭىز), `'3'` (‑ى/‑سى), `'1pl'` (‑ىمىز), `'2pl'` (‑ىڭلار).
+- `case`: `'genitive'` (‑نىڭ), `'accusative'` (‑نى), `'dative'` (‑غا/‑قا/‑گە/‑كە), `'locative'` (‑دا/‑تا/‑دە/‑تە), `'ablative'` (‑دىن/‑تىن), `'similitude'` (‑دەك/‑تەك), `'equative'` (‑چە).
+- `harmony`: `'back'` or `'front'` overrides the derived class.
+- `raise`: `true` or `false` overrides vowel raising.
+
+Suffixes are always added in the order plural, possessive, case. Give a bare
+stem (`كىتاب`, not `كىتابى`): once a vowel has been raised to ى, the spelling no
+longer shows the harmony class (ناھىيە → ناھىيىسى).
+
+## Rules
+
+Each rule was measured against the 60,000-word Uyghur Wikipedia frequency
+list (counts are "chosen form / rival form").
+
+1. **Harmony.** The last back vowel (ا و ۇ) or front vowel (ە ۆ ۈ) decides. With
+   only ى/ې, ق غ خ mean back and ك گ mean front. Some words such as ئىش and تىل
+   are back and are listed in `KNOWN_HARMONY` (ئىشلار 1131 / ئىشلەر 6). Words ending
+   in ‑كى or ‑لىك are front. A word ending in ‑چە follows the word before it
+   (ئۇيغۇرچىغا 145 / ئۇيغۇرچىگە 0).
+2. **Voicing.** After voiceless consonants, and after ب د ھ, suffixes start with
+   ق ك ت (كىتابقا 180 / كىتابغا 0). The dative after غ/گ is ‑قا/‑كە (تاغقا).
+3. **Final vowel raising.** A final ا/ە becomes ى before a suffix in words of two
+   or more syllables (بالىلار 945 / بالالار 5). It does not change after ي
+   (دۇنيادا 768 / 0) or in a lone ‑م/‑ڭ possessive (ئانام 208 / ئانىم 0). It also
+   does not change in the loans and names listed in `FINAL_VOWEL_KEEPS`
+   (مەنبەلەر 634 / 0).
+4. **Inner raising.** In a word ending in one consonant after ا/ە, that vowel
+   becomes ى before a vowel-initial suffix (مەكتىپى). In one-syllable words it
+   becomes ې (يېرى 467 / 0, بېشى 425 / 40). The words in `INNER_KEEPS` and
+   `ONE_SYLLABLE_A_KEEPS` keep it (سەۋەبى 457 / 0, سانى).
+5. **Rounding.** The 1sg and 2sg possessives round after و/ۇ and ۆ/ۈ (دوستۇم، ئۆيۈم).
+   1pl does not (قولىمىز).
+6. **Elision.** A few words drop a vowel: ئوغۇل → ئوغلى, كۆڭۈل → كۆڭلى (`ELISION`).
+
+## Accuracy
+
+`npm run validate` reruns the measurement. It takes every word seen at least 20
+times and generates each pattern's form along with its rivals: the other
+harmony, the other voicing, and raised or unraised. A choice is counted when
+one of these occurs at least 5 times, and it is correct when no rival occurs
+more often.
+
+| Pattern | Certain choices | Flagged uncertain |
+| --- | --- | --- |
+| plural | 97.8% of 1427 | 81.0% of 42 |
+| 3rd possessive | 97.7% of 2413 | 71.5% of 599 |
+| 1sg possessive | 99.4% of 661 | 84.0% of 162 |
+| dative | 95.3% of 3484 | 67.9% of 234 |
+| locative | 94.3% of 2088 | 67.6% of 148 |
+| ablative | 99.4% of 2085 | 100.0% of 140 |
+| plural + 3rd | 99.4% of 795 | 100.0% of 23 |
+| 3rd + dative | 96.5% of 1034 | 60.4% of 280 |
+
+The list is a raw word list, so many "stems" are already inflected words or
+homographs (قارى, ئەل, بەش). Most of the remaining misses come from those, so
+accuracy on real bare stems is higher than the table shows. When the rules
+cannot decide, `inflectNoun` says so in `uncertain` rather than presenting a
+guess as fact. One-syllable ا words, ‑يە words and ى/ې-only words are the main
+uncertain cases.
+
+## Limits
+
+- Nouns only, no verbs yet. The 2pl possessive is generated by rule but is
+  rare in the corpus.
+- The rules come from corpus counts and have **not yet been reviewed by a
+  native-speaker linguist**. Corrections are welcome: open an issue with the
+  word, the form you expect and, if you can, a source.
+
+## Related
+
+- [@uyghurcommunity/spell](https://github.com/UyghurCommunity/uyghur-spell) checks and suggests spellings.
+  Its word list is the corpus used here, as a development dependency only.
+
+## License
+
+MIT. The Wikipedia word list used by `npm run validate` is CC BY-SA 4.0 and is
+not included in this package.
